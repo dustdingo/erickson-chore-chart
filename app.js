@@ -94,7 +94,8 @@ function startDb(){
     if(todayStr()!==loadedDay&&(S.mode==="kid"||new Date().getHours()>=3)){location.reload();return true}
     return false;
   }
-  setInterval(function(){if(dayCheck())return;if(!document.hidden)load().catch(fireErr)},6000);
+  var lastEve=new Date().getHours()>=19;
+  setInterval(function(){if(dayCheck())return;var ev=new Date().getHours()>=19;if(ev!==lastEve){lastEve=ev;if(S.mode==="kid")render()}if(!document.hidden)load().catch(fireErr)},6000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&!dayCheck())load().catch(fireErr)});
 }
 
@@ -152,6 +153,7 @@ function saveOrder(){
   ids.forEach(function(id,i){S.chores.forEach(function(c){if(c.id===id)c.order=i+1})});
   write(rpc("parent_reorder",{p_code:S.code,p_pin:S.pinOk,p_ids:ids}));
 }
+function slotOrder(){return new Date().getHours()>=19?[SLOTS[1],SLOTS[0]]:SLOTS}
 function setSlot(c,slot){c.slot=slot;render();write(rpc("parent_set_slot",{p_code:S.code,p_pin:S.pinOk,p_id:c.id,p_slot:slot}))}
 function removeChore(id){S.confirm=null;write(rpc("parent_remove_chore",{p_code:S.code,p_pin:S.pinOk,p_id:id}))}
 
@@ -228,13 +230,16 @@ function kidView(){
     var ck=date+"_"+S.kid;if(!S.celebrated[ck]){S.celebrated[ck]=true;confetti()}
   }
   var cols=h("div",{cls:"cols"});
-  SLOTS.forEach(function(sl){
+  slotOrder().forEach(function(sl){
     var items=list.filter(function(c){return c.slot===sl[0]});
     if(!items.length)return;
     var col=h("div",{cls:"col"});
     function isD(c){var x=getComp(date,S.kid,c.id);return !!(x&&(x.status==="done"||x.status==="approved"))}
     items=items.filter(function(c){return !isD(c)}).concat(items.filter(isD));
     col.appendChild(h("div",{cls:"sect"+(sl[0]==="before_bed"?" night":""),text:sl[1]}));
+    var nAp=0,nDn=0;items.forEach(function(c){var x=getComp(date,S.kid,c.id);if(x&&x.status==="approved")nAp++;if(x&&(x.status==="done"||x.status==="approved"))nDn++});
+    if(nAp===items.length){col.appendChild(h("div",{cls:"clear"},[h("span",{cls:"cbig",text:"🪂 CLEARED TO DROP IN!"}),h("span",{cls:"csub",text:"Parent checked it all. You can jump on your devices!"})]))}
+    else if(nDn===items.length){col.appendChild(h("div",{cls:"wait",text:"⏳ All done! Waiting for a parent to check."}))}
     items.forEach(function(c){
       var x=getComp(date,S.kid,c.id);var cls="card",sub=null;
       if(x&&x.status==="approved"){cls+=" ok";sub="⭐ LEGENDARY! Checked by a parent"}
