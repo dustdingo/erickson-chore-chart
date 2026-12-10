@@ -112,6 +112,7 @@ input[type=text],input[type=password]{font-family:inherit;font-size:22px;padding
 "use strict";
 var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var SLOTS=[["after_school","🎒 After School"],["before_bed","🌙 Before Bed"]];
 var TIMES=[["morning","🪂 Drop-In Quests (Morning)"],["afternoon","☀️ Mid-Game Quests (Afternoon)"],["evening","🌙 Final Circle Quests (Evening)"]];
 var CHORE_EMOJI=["🛏️","🦷","👕","🍽️","🧺","🧹","🗑️","🐕","🐈","📚","🎒","🧸","🚿","🪴","🧽","🍳","🚗","📦","✏️","🌟"];
 var AVATARS=["🦊","👽","🐶","🦙","🐺","🤖","🐉","🦖","🐯","🦄"];
@@ -122,7 +123,7 @@ var root=document.getElementById("root");
 var db=null, dbReady=false, dbFailed=false;
 var S={kids:[],chores:[],comps:{},pin:null,pinLoaded:false,
   mode:"kid",kid:null,tab:"review",rdate:ymd(new Date()),pinEntry:"",pinErr:"",pinMode:"enter",pinFirst:"",
-  form:{title:"",emoji:"⭐",kid:"all",time:"morning"},newKid:"",confirm:null,pendingRender:false,celebrated:{},loaded:{kids:false,chores:false,comps:false}};
+  form:{title:"",emoji:"⭐",kid:"all",time:"morning",slot:"after_school"},newKid:"",confirm:null,pendingRender:false,celebrated:{},loaded:{kids:false,chores:false,comps:false}};
 
 function ymd(d){var m=d.getMonth()+1,day=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day}
 function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
@@ -177,7 +178,7 @@ function load(){
     if(sig===lastSig&&!firstLoad)return;
     lastSig=sig;
     S.kids=r.kids.map(function(k){return{id:k.id,name:k.name,avatar:k.avatar,order:k.ord}});
-    S.chores=r.chores.map(function(c){return{id:c.id,title:c.title,emoji:c.emoji,kid:c.kid,time:"",order:c.ord}});
+    S.chores=r.chores.map(function(c){return{id:c.id,title:c.title,emoji:c.emoji,kid:c.kid,time:"",slot:c.slot||"after_school",order:c.ord}});
     var m={};r.comps.forEach(function(c){m[c.id]={id:c.id,date:c.day,kidId:c.kid_id,kidName:c.kid_name,choreId:c.chore_id,title:c.title,emoji:c.emoji,doneAt:c.done_at,status:c.status}});
     S.comps=m;S.pin=r.has_pin?"set":null;
     if(!S.kid||!S.kids.some(function(k){return k.id===S.kid}))S.kid=S.kids.length?S.kids[0].id:null;
@@ -218,9 +219,10 @@ function setStatus(c,status){
 }
 function addChore(){
   var t=S.form.title.replace(/^\s+|\s+$/g,"");if(!t)return;
-  var kid=S.form.kid;S.form.title="";render();
-  write(rpc("parent_add_chore",{p_code:S.code,p_pin:S.pinOk,p_title:t,p_kid:kid,p_emoji:"⭐"}));
+  var kid=S.form.kid,slot=S.form.slot;S.form.title="";render();
+  write(rpc("parent_add_chore",{p_code:S.code,p_pin:S.pinOk,p_title:t,p_kid:kid,p_emoji:"⭐",p_slot:slot}));
 }
+function setSlot(c,slot){c.slot=slot;render();write(rpc("parent_set_slot",{p_code:S.code,p_pin:S.pinOk,p_id:c.id,p_slot:slot}))}
 function removeChore(id){S.confirm=null;write(rpc("parent_remove_chore",{p_code:S.code,p_pin:S.pinOk,p_id:id}))}
 
 
@@ -294,8 +296,10 @@ function kidView(){
     wrap.appendChild(h("div",{cls:"win"},[h("span",{cls:"big",text:"🎉"}),"Victory Royale!",h("div",{cls:"num",text:"#1 VICTORY TODAY"})]));
     var ck=date+"_"+S.kid;if(!S.celebrated[ck]){S.celebrated[ck]=true;confetti()}
   }
-  (function(){
-    var items=list;
+  SLOTS.forEach(function(sl){
+    var items=list.filter(function(c){return c.slot===sl[0]});
+    if(!items.length)return;
+    wrap.appendChild(h("div",{cls:"sect",text:sl[1]}));
     items.forEach(function(c){
       var x=getComp(date,S.kid,c.id);var cls="card",sub=null;
       if(x&&x.status==="approved"){cls+=" ok";sub="⭐ LEGENDARY! Checked by a parent"}
@@ -306,7 +310,7 @@ function kidView(){
       wrap.appendChild(h("button",{cls:cls,type:"button",onclick:function(){toggleDone(c)}},[
         h("div",{cls:"em",text:c.emoji||"⭐"}),tx,h("div",{cls:"chk",text:"✓"})]));
     });
-  })();
+  });
   if(!list.length&&S.kids.length)wrap.appendChild(h("div",{cls:"empty",text:"Nothing assigned yet. Ask a parent to add quests!"}));
   return wrap;
 }
@@ -431,6 +435,8 @@ function manageTab(){
   add.appendChild(h("div",{cls:"lbl",text:"Who"}));
   var who=h("div",{});who.appendChild(h("button",{cls:"opt"+(S.form.kid==="all"?" on":""),type:"button",text:"Everyone",onclick:function(){S.form.kid="all";render()}}));
   S.kids.forEach(function(k){who.appendChild(h("button",{cls:"opt"+(S.form.kid===k.id?" on":""),type:"button",text:k.name,onclick:function(){S.form.kid=k.id;render()}}))});add.appendChild(who);
+  add.appendChild(h("div",{cls:"lbl",text:"When"}));
+  var wh=h("div",{});SLOTS.forEach(function(sl){wh.appendChild(h("button",{cls:"opt"+(S.form.slot===sl[0]?" on":""),type:"button",text:sl[1],onclick:function(){S.form.slot=sl[0];render()}}))});add.appendChild(wh);
   add.appendChild(h("div",{style:"margin-top:12px"},[btn("Add quest","green",addChore)]));
   wrap.appendChild(add);
   // chore list
@@ -440,9 +446,11 @@ function manageTab(){
   all.forEach(function(c){
     var who="Everyone";S.kids.forEach(function(k){if(k.id===c.kid)who=k.name});
     var acts=[];
+    var other=c.slot==="before_bed"?SLOTS[0]:SLOTS[1];
+    acts.push(btn("Move to "+other[1].replace(/^\S+ /,""),"gray sm",function(){setSlot(c,other[0])}));
     if(S.confirm==="c:"+c.id){acts.push(btn("Yes, remove","red sm",function(){removeChore(c.id);render()}));acts.push(btn("Keep","gray sm",function(){S.confirm=null;render()}))}
     else acts.push(btn("Remove","red sm",function(){S.confirm="c:"+c.id;render()}));
-    lp.appendChild(h("div",{cls:"row"},[h("div",{cls:"grow"},[(c.emoji||"⭐")+" "+c.title,h("span",{cls:"meta",text:who})])].concat(acts)));
+    lp.appendChild(h("div",{cls:"row"},[h("div",{cls:"grow"},[(c.emoji||"⭐")+" "+c.title,h("span",{cls:"meta",text:who+" · "+(c.slot==="before_bed"?"Before Bed":"After School")})])].concat(acts)));
   });
   wrap.appendChild(lp);
   var cp=h("div",{cls:"panel"});cp.appendChild(h("h3",{text:"🔐 Family code"}));
