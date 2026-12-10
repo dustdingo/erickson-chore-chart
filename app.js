@@ -227,12 +227,14 @@ function kidView(){
     wrap.appendChild(h("div",{cls:"win"},[h("span",{cls:"big",text:"🎉"}),"Victory Royale!",h("div",{cls:"num",text:"#1 VICTORY TODAY"})]));
     var ck=date+"_"+S.kid;if(!S.celebrated[ck]){S.celebrated[ck]=true;confetti()}
   }
+  var cols=h("div",{cls:"cols"});
   SLOTS.forEach(function(sl){
     var items=list.filter(function(c){return c.slot===sl[0]});
     if(!items.length)return;
+    var col=h("div",{cls:"col"});
     function isD(c){var x=getComp(date,S.kid,c.id);return !!(x&&(x.status==="done"||x.status==="approved"))}
     items=items.filter(function(c){return !isD(c)}).concat(items.filter(isD));
-    wrap.appendChild(h("div",{cls:"sect"+(sl[0]==="before_bed"?" night":""),text:sl[1]}));
+    col.appendChild(h("div",{cls:"sect"+(sl[0]==="before_bed"?" night":""),text:sl[1]}));
     items.forEach(function(c){
       var x=getComp(date,S.kid,c.id);var cls="card",sub=null;
       if(x&&x.status==="approved"){cls+=" ok";sub="⭐ LEGENDARY! Checked by a parent"}
@@ -240,10 +242,12 @@ function kidView(){
       else if(x&&x.status==="redo"){cls+=" redo";sub="🔁 Respawn! Try this one again"}
       var isDone=x&&(x.status==="done"||x.status==="approved");
       var tx=h("div",{cls:"tx"},[c.title]);if(sub)tx.appendChild(h("span",{cls:"sub",text:sub}));
-      wrap.appendChild(h("button",{cls:cls,type:"button",onclick:function(){toggleDone(c)}},[
+      col.appendChild(h("button",{cls:cls,type:"button",onclick:function(){toggleDone(c)}},[
         tx,h("div",{cls:"chk",text:"✓"})]));
     });
+    cols.appendChild(col);
   });
+  wrap.appendChild(cols);
   if(!list.length&&S.kids.length)wrap.appendChild(h("div",{cls:"empty",text:"Nothing assigned yet. Ask a parent to add quests!"}));
   return wrap;
 }
