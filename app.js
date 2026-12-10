@@ -329,7 +329,13 @@ function reviewTab(){
     var head=h("h3",{},[avatarEl(k,"avimg sm")," "+k.name+" — "+done+" of "+list.length+" done"]);
     panel.appendChild(head);
     if(pending.length){panel.appendChild(btn("⭐ Approve all "+pending.length+" waiting","green sm",function(){pending.forEach(function(x){setStatus(x,"approved")})}))}
-    list.forEach(function(c){
+    function rk(c){var x=getComp(S.rdate,k.id,c.id);return x&&x.status==="done"?0:(x&&x.status==="approved"?1:2)}
+    SLOTS.forEach(function(sl){
+    var grp=list.filter(function(c){return (c.slot||"after_school")===sl[0]}).map(function(c,i){return{c:c,i:i}});
+    if(!grp.length)return;
+    grp.sort(function(a,b){return (rk(a.c)-rk(b.c))||(a.i-b.i)});
+    panel.appendChild(h("div",{cls:"sect sm"+(sl[0]==="before_bed"?" night":""),text:sl[1]}));
+    grp.forEach(function(g0){var c=g0.c;
       var x=getComp(S.rdate,k.id,c.id);
       var meta=null,pill=h("span",{cls:"pill n",text:"not done"}),acts=[];
       if(x){
@@ -341,6 +347,7 @@ function reviewTab(){
       var g=h("div",{cls:"grow"},[c.title,pill]);
       if(meta)g.appendChild(h("span",{cls:"meta",text:"Marked done at "+meta}));
       panel.appendChild(h("div",{cls:"row"},[g].concat(acts)));
+    });
     });
     if(!list.length)panel.appendChild(h("div",{text:"No chores assigned.",style:"opacity:.8"}));
     wrap.appendChild(panel);
