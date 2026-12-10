@@ -184,7 +184,13 @@ function startDb(){
   if(!CFG.url||CFG.url.indexOf("__")===0){dbFailed=true;render();return}
   var t=setTimeout(function(){if(!dbReady){dbFailed=true;render()}},15000);
   load().then(function(){clearTimeout(t)},function(e){clearTimeout(t);fireErr(e);dbFailed=true;render()});
-  setInterval(function(){if(!document.hidden)load().catch(fireErr)},6000);
+  var loadedDay=todayStr();
+  function dayCheck(){
+    if(todayStr()!==loadedDay&&(S.mode==="kid"||new Date().getHours()>=3)){location.reload();return true}
+    return false;
+  }
+  setInterval(function(){if(dayCheck())return;if(!document.hidden)load().catch(fireErr)},6000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&!dayCheck())load().catch(fireErr)});
 }
 
 function toggleDone(chore){
