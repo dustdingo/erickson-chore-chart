@@ -48,7 +48,7 @@ input[type=text],input[type=password]{font-family:inherit;font-size:22px;padding
 .card.q-afternoon{border-color:#c35bff}
 .card.q-evening{border-color:#ffb52e}
 .card .em{font-size:50px;margin-right:16px;width:64px;text-align:center;-webkit-transform:skewX(4deg);transform:skewX(4deg)}
-.card .tx{flex:1}
+.card .tx{flex:1;padding-left:6px}
 .card .sub{display:block;font-size:17px;margin-top:3px;color:#ffe600}
 .chk{width:62px;height:62px;border-radius:6px;border:5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:42px;flex:none;color:transparent;background:rgba(255,255,255,.08);-webkit-transform:skewX(4deg);transform:skewX(4deg)}
 .card.done{background:linear-gradient(180deg,#19c26a,#0d7f46);border-color:#7dffb2}
@@ -220,7 +220,7 @@ function setStatus(c,status){
 function addChore(){
   var t=S.form.title.replace(/^\s+|\s+$/g,"");if(!t)return;
   var kid=S.form.kid,slot=S.form.slot;S.form.title="";render();
-  write(rpc("parent_add_chore",{p_code:S.code,p_pin:S.pinOk,p_title:t,p_kid:kid,p_emoji:"⭐",p_slot:slot}));
+  write(rpc("parent_add_chore",{p_code:S.code,p_pin:S.pinOk,p_title:t,p_kid:kid,p_emoji:"",p_slot:slot}));
 }
 function setSlot(c,slot){c.slot=slot;render();write(rpc("parent_set_slot",{p_code:S.code,p_pin:S.pinOk,p_id:c.id,p_slot:slot}))}
 function removeChore(id){S.confirm=null;write(rpc("parent_remove_chore",{p_code:S.code,p_pin:S.pinOk,p_id:id}))}
@@ -308,7 +308,7 @@ function kidView(){
       var isDone=x&&(x.status==="done"||x.status==="approved");
       var tx=h("div",{cls:"tx"},[c.title]);if(sub)tx.appendChild(h("span",{cls:"sub",text:sub}));
       wrap.appendChild(h("button",{cls:cls,type:"button",onclick:function(){toggleDone(c)}},[
-        h("div",{cls:"em",text:c.emoji||"⭐"}),tx,h("div",{cls:"chk",text:"✓"})]));
+        tx,h("div",{cls:"chk",text:"✓"})]));
     });
   });
   if(!list.length&&S.kids.length)wrap.appendChild(h("div",{cls:"empty",text:"Nothing assigned yet. Ask a parent to add quests!"}));
@@ -395,7 +395,7 @@ function reviewTab(){
         else if(x.status==="redo"){pill=h("span",{cls:"pill r",text:"sent back"});acts.push(btn("Approve","green sm",function(){setStatus(x,"approved")}))}
         else{pill=h("span",{cls:"pill d",text:"done"});acts.push(btn("Approve","green sm",function(){setStatus(x,"approved")}));acts.push(btn("Redo","orange sm",function(){setStatus(x,"redo")}))}
       }
-      var g=h("div",{cls:"grow"},[(c.emoji||"⭐")+" "+c.title,pill]);
+      var g=h("div",{cls:"grow"},[c.title,pill]);
       if(meta)g.appendChild(h("span",{cls:"meta",text:"Marked done at "+meta}));
       panel.appendChild(h("div",{cls:"row"},[g].concat(acts)));
     });
@@ -450,7 +450,7 @@ function manageTab(){
     acts.push(btn("Move to "+other[1].replace(/^\S+ /,""),"gray sm",function(){setSlot(c,other[0])}));
     if(S.confirm==="c:"+c.id){acts.push(btn("Yes, remove","red sm",function(){removeChore(c.id);render()}));acts.push(btn("Keep","gray sm",function(){S.confirm=null;render()}))}
     else acts.push(btn("Remove","red sm",function(){S.confirm="c:"+c.id;render()}));
-    lp.appendChild(h("div",{cls:"row"},[h("div",{cls:"grow"},[(c.emoji||"⭐")+" "+c.title,h("span",{cls:"meta",text:who+" · "+(c.slot==="before_bed"?"Before Bed":"After School")})])].concat(acts)));
+    lp.appendChild(h("div",{cls:"row"},[h("div",{cls:"grow"},[c.title,h("span",{cls:"meta",text:who+" · "+(c.slot==="before_bed"?"Before Bed":"After School")})])].concat(acts)));
   });
   wrap.appendChild(lp);
   var cp=h("div",{cls:"panel"});cp.appendChild(h("h3",{text:"🔐 Family code"}));
